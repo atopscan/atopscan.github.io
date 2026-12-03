@@ -109,6 +109,8 @@ if (cached) {
   render(cached);
   fresh.catch(function () {});
 } else {
+  // First open on this phone: nothing saved yet, so wait for the network once.
+  setTimeout(function () { if (!shown) document.getElementById('msg').textContent = 'Анх удаа нээж байна, хэдэн секунд хүлээнэ үү… Дараа нь шууд нээгдэнэ.'; }, 2500);
   fresh.then(render, function () { fail('Холбогдож чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.'); });
 }
 </script>
