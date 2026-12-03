@@ -70,13 +70,17 @@ var INSTALL_BAR = '<div id="instBar" style="display:none;position:fixed;left:8px
   '<script>(function(){' +
   'var sa=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;' +
   'try{if(sa||localStorage.getItem("instHide"))return}catch(e){}' +
-  'var bar=document.getElementById("instBar"),txt=document.getElementById("instTxt"),btn=document.getElementById("instBtn"),dp=null;' +
+  'var bar=document.getElementById("instBar"),txt=document.getElementById("instTxt"),btn=document.getElementById("instBtn"),dp=null,ready=false;' +
   'var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);' +
-  'if(ios){txt.innerHTML="<b>Share</b> (⬆︎ дөрвөлжин сум) товч → <b>Add to Home Screen</b> (Нүүр дэлгэцэнд нэмэх) дарна.";bar.style.display="block"}' +
-  'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;txt.textContent="Доорх товчийг дарвал утсанд апп болж суулгана.";btn.style.display="";bar.style.display="block"});' +
-  'setTimeout(function(){if(!ios&&!dp){txt.innerHTML="Хөтчийн цэс <b>⋮</b> → <b>Add to Home screen</b> / <b>Install app</b> дарна.";bar.style.display="block"}},4000);' +
+  // Shown only after a receipt is sent (the scanner page calls window.__showInst), never on the first screen.
+  'function show(){if(ios)txt.innerHTML="<b>Share</b> (⬆︎ дөрвөлжин сум) товч → <b>Add to Home Screen</b> (Нүүр дэлгэцэнд нэмэх) дарна.";' +
+  'else if(dp){txt.textContent="Доорх товчийг дарвал утсанд апп болж суулгана.";btn.style.display=""}' +
+  'else txt.innerHTML="Хөтчийн цэс <b>⋮</b> → <b>Add to Home screen</b> / <b>Install app</b> дарна.";bar.style.display="block"}' +
+  'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;if(ready)show()});' +
+  'window.__showInst=function(){ready=true;show()};' +
   'btn.onclick=function(){if(dp){dp.prompt();dp.userChoice.then(function(){bar.style.display="none"})}};' +
   'document.getElementById("instX").onclick=function(){bar.style.display="none";try{localStorage.setItem("instHide","1")}catch(e){}};' +
+  'document.getElementById("again")&&document.getElementById("again").addEventListener("click",function(){bar.style.display="none"});' +
   '})();<\/script>';
 
 var shown = false;
