@@ -82,6 +82,12 @@ var INSTALL_BAR = '<div id="instBar" style="display:none;position:fixed;left:8px
 var shown = false;
 function render(html) {
   if (shown) return; shown = true;
+  // document.open() is ignored while this page is still being parsed (the page would be added below the splash),
+  // so wait until parsing is finished.
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { show(html); }, 0); }); return; }
+  show(html);
+}
+function show(html) {
   html = html.replace(/<head>/i, '<head>' + HEAD_TAGS).replace(/<title>[^<]*<\/title>/i, '<title>Атоп скан</title>');
   html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, INSTALL_BAR + '</body>') : html + INSTALL_BAR;
   document.open(); document.write(html); document.close();
