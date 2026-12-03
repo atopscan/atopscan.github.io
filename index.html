@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Атоп скан</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2a3189">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Атоп скан">
+<style>
+body{margin:0;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f6fb;color:#14213d}
+.splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.splash img{width:120px;height:120px;border-radius:24px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.spin{width:34px;height:34px;border:4px solid #d6deef;border-top-color:#2a3189;border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+button{font:inherit;font-weight:700;background:#0b7a45;color:#fff;border:0;border-radius:12px;padding:14px 28px}
+</style>
+</head>
+<body>
+<div class="splash" id="splash">
+  <img src="icon-192.png" alt="Атоп ХХК">
+  <div class="spin" id="spin"></div>
+  <div id="msg">Ачааллаж байна…</div>
+  <button id="retry" style="display:none" onclick="location.reload()">Дахин оролдох</button>
+</div>
+<script>
+/*
+ * Атоп скан — standalone app shell.
+ * The scanner page and all its data come from the Apps Script web app below as JSON, and every call
+ * (read receipt, send, RD lookup) goes to it with fetch WITHOUT Google cookies. So it opens in any
+ * browser, even when the phone is signed in to Google accounts that would block script.google.com.
+ */
+var API = 'https://script.google.com/macros/s/AKfycbwzPEgbVat9iv_wojOWK1-iuloTry2d-KcEkt9IDcvTUbFnzaiSW1hEoIgCwqn9Ezes/exec';
+var CACHE_KEY = 'atopPage';
+
+// Same interface as Google's google.script.run, so the scanner page works unchanged.
+function callApi(fn, args) {
+  return fetch(API, {
+    method: 'POST', credentials: 'omit', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // "simple" request: no CORS preflight
+    body: JSON.stringify({ fn: fn, args: args })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    if (!o || !o.ok) throw new Error((o && o.error) || 'Сервер хариу өгсөнгүй');
+    return o.result;
+  });
+}
+function runner(ok, fail) {
+  return new Proxy({}, { get: function (_, k) {
+    if (k === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+    if (k === 'withFailureHandler') return function (f) { return runner(ok, f); };
+    if (k === 'withUserObject') return function () { return runner(ok, fail); };
+    return function () {
+      var a = Array.prototype.slice.call(arguments);
+      callApi(String(k), a).then(function (r) { if (ok) ok(r); }, function (e) { if (fail) fail(e); });
+    };
+  } });
+}
+window.google = { script: { run: runner() } };
+
+// Install banner + home-screen tags, added to the scanner page when it is shown.
+var HEAD_TAGS = document.querySelector('head').innerHTML.split('<style>')[0];
+var INSTALL_BAR = '<div id="instBar" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#2a3189;color:#fff;border-radius:14px;padding:12px 44px 12px 14px;font:16px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)">' +
+  '<b>📲 Утсандаа апп болгож суулгах</b><div id="instTxt" style="margin-top:4px"></div>' +
+  '<button id="instBtn" style="display:none;margin-top:8px;font:inherit;font-weight:700;background:#e96c2a;color:#fff;border:0;border-radius:10px;padding:10px 22px">Суулгах</button>' +
+  '<button id="instX" aria-label="Хаах" style="position:absolute;top:6px;right:6px;background:none;border:0;color:#fff;font-size:22px;padding:6px 10px">✕</button></div>' +
+  '<script>(function(){' +
+  'var sa=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;' +
+  'try{if(sa||localStorage.getItem("instHide"))return}catch(e){}' +
+  'var bar=document.getElementById("instBar"),txt=document.getElementById("instTxt"),btn=document.getElementById("instBtn"),dp=null;' +
+  'var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);' +
+  'if(ios){txt.innerHTML="<b>Share</b> (⬆︎ дөрвөлжин сум) товч → <b>Add to Home Screen</b> (Нүүр дэлгэцэнд нэмэх) дарна.";bar.style.display="block"}' +
+  'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;txt.textContent="Доорх товчийг дарвал утсанд апп болж суулгана.";btn.style.display="";bar.style.display="block"});' +
+  'setTimeout(function(){if(!ios&&!dp){txt.innerHTML="Хөтчийн цэс <b>⋮</b> → <b>Add to Home screen</b> / <b>Install app</b> дарна.";bar.style.display="block"}},4000);' +
+  'btn.onclick=function(){if(dp){dp.prompt();dp.userChoice.then(function(){bar.style.display="none"})}};' +
+  'document.getElementById("instX").onclick=function(){bar.style.display="none";try{localStorage.setItem("instHide","1")}catch(e){}};' +
+  '})();<\/script>';
+
+var shown = false;
+function render(html) {
+  if (shown) return; shown = true;
+  html = html.replace(/<head>/i, '<head>' + HEAD_TAGS).replace(/<title>[^<]*<\/title>/i, '<title>Атоп скан</title>');
+  html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, INSTALL_BAR + '</body>') : html + INSTALL_BAR;
+  document.open(); document.write(html); document.close();
+}
+function fail(msg) {
+  if (shown) return;
+  document.getElementById('spin').style.display = 'none';
+  document.getElementById('msg').textContent = msg;
+  document.getElementById('retry').style.display = '';
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+var cached = null;
+try { cached = localStorage.getItem(CACHE_KEY); } catch (e) {}
+var fresh = fetch(API + '?api=html&t=' + Date.now(), { credentials: 'omit', redirect: 'follow', cache: 'no-store' })
+  .then(function (r) { return r.json(); })
+  .then(function (o) {
+    if (!o || !o.ok || !o.html) throw new Error('bad');
+    try { localStorage.setItem(CACHE_KEY, o.html); } catch (e) {}
+    return o.html;
+  });
+if (cached) {
+  // Open at once with the last copy; the fresh copy (new lists) is saved for next time.
+  render(cached);
+  fresh.catch(function () {});
+} else {
+  fresh.then(render, function () { fail('Холбогдож чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.'); });
+}
+</script>
+</body>
+</html>

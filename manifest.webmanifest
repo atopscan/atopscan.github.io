@@ -1,0 +1,16 @@
+{
+  "name": "Атоп — Баримт скан",
+  "short_name": "Атоп скан",
+  "description": "Худалдан авалтын баримтын зураг аваад нягтлан руу илгээнэ",
+  "lang": "mn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#2a3189",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
