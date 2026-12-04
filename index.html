@@ -119,7 +119,17 @@ var fresh = fetch(API + '?api=html&t=' + Date.now(), { credentials: 'omit', redi
 if (cached) {
   // Open at once with the last copy; the fresh copy (new lists) is saved for next time.
   render(cached);
-  fresh.catch(function () {});
+  // A new version arrived: if nothing has been started yet (start screen, no photo, camera not open), reload once
+  // so it shows now instead of on the next open. At most once a minute, so it can never loop.
+  fresh.then(function (h) {
+    if (h === cached || document.hidden) return;
+    var last = 0; try { last = +sessionStorage.getItem('atopReload') || 0; } catch (e) {}
+    if (Date.now() - last < 60000) return;
+    var start = document.getElementById('vStart');
+    if (!start || start.classList.contains('hide') || document.querySelector('#thumbs .th')) return;
+    try { sessionStorage.setItem('atopReload', String(Date.now())); } catch (e) {}
+    location.reload();
+  }, function () {});
 } else {
   // First open on this phone: nothing saved yet, so wait for the network once.
   setTimeout(function () { if (!shown) document.getElementById('msg').textContent = 'Анх удаа нээж байна, хэдэн секунд хүлээнэ үү… Дараа нь шууд нээгдэнэ.'; }, 2500);
