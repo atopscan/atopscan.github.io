@@ -40,12 +40,28 @@ var API = 'https://script.google.com/macros/s/AKfycbwzPEgbVat9iv_wojOWK1-iuloTry
 var CACHE_KEY = 'atopPage';
 
 // Same interface as Google's google.script.run, so the scanner page works unchanged.
+// Google sometimes never delivers the reply (the server finished in ~5 s but the answer hung for 2+ min),
+// so a photo check gives up after 20 s and asks again, 3 tries in all. Sending (submitRequest) is never retried,
+// so a request can't be written twice.
+var READ_TIMEOUT = 20000, READ_TRIES = 3;
 function callApi(fn, args) {
-  return fetch(API, {
-    method: 'POST', credentials: 'omit', redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // "simple" request: no CORS preflight
-    body: JSON.stringify({ fn: fn, args: args })
-  }).then(function (r) { return r.json(); }).then(function (o) {
+  var retry = fn === 'readReceipt';
+  function once(left) {
+    var ctl = (retry && window.AbortController) ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, READ_TIMEOUT) : null;
+    return fetch(API, {
+      method: 'POST', credentials: 'omit', redirect: 'follow', signal: ctl ? ctl.signal : undefined,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // "simple" request: no CORS preflight
+      body: JSON.stringify({ fn: fn, args: args })
+    }).then(function (r) { return r.json(); }).then(function (o) {
+      clearTimeout(timer); return o;
+    }, function (e) {
+      clearTimeout(timer);
+      if (retry && left > 1) return once(left - 1); // timed out or network hiccup: try again
+      throw e;
+    });
+  }
+  return once(retry ? READ_TRIES : 1).then(function (o) {
     if (!o || !o.ok) throw new Error((o && o.error) || 'Сервер хариу өгсөнгүй');
     return o.result;
   });

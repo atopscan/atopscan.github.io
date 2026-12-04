@@ -1,5 +1,5 @@
 // Атоп скан — keeps the app shell (page, icons) on the phone so it opens fast; always tries the network first.
-const C = 'atop-scan-v5';
+const C = 'atop-scan-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(
