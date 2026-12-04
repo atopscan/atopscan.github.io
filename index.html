@@ -18,9 +18,11 @@ body{margin:0;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .spin{width:34px;height:34px;border:4px solid #d6deef;border-top-color:#2a3189;border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 button{font:inherit;font-weight:700;background:#0b7a45;color:#fff;border:0;border-radius:12px;padding:14px 28px}
+.dark body{background:#0f1324;color:#eef1fa}.dark .spin{border-color:#2c3352;border-top-color:#a9aef5}.dark .splash img{background:#fff}
 </style>
 </head>
 <body>
+<script>/* dark loading screen when the app is in dark mode (atopTheme) or the phone is */try{if((localStorage.getItem('atopTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <div class="splash" id="splash">
   <img src="icon-192.png" alt="Атоп ХХК">
   <div class="spin" id="spin"></div>
@@ -65,7 +67,7 @@ window.google = { script: { run: runner() } };
 var HEAD_TAGS = document.querySelector('head').innerHTML.split('<style>')[0];
 var INSTALL_BAR = '<div id="instBar" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#2a3189;color:#fff;border-radius:14px;padding:12px 44px 12px 14px;font:16px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)">' +
   '<b>📲 Утсандаа апп болгож суулгах</b><div id="instTxt" style="margin-top:4px"></div>' +
-  '<button id="instBtn" style="display:none;margin-top:8px;font:inherit;font-weight:700;background:#e96c2a;color:#fff;border:0;border-radius:10px;padding:10px 22px">Суулгах</button>' +
+  '<button id="instBtn" style="display:none;margin-top:8px;font:inherit;font-weight:700;background:#c2531a;color:#fff;border:0;border-radius:10px;padding:10px 22px">Суулгах</button>' +
   '<button id="instX" aria-label="Хаах" style="position:absolute;top:6px;right:6px;background:none;border:0;color:#fff;font-size:22px;padding:6px 10px">✕</button></div>' +
   '<script>(function(){' +
   'var sa=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;' +
